@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bills 53-Man Roster Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --royal:#00338D;
+    --midnight:#001647;
+    --red:#C60C30;
+    --red2:#E6173E;
+    --paper:#f5f7fd;
+    --card:#ffffff;
+    --ink:#0e1a36;
+    --muted:#5a6a8c;
+    --line:#dbe2f2;
+    --green:#0f8a4c;
+    --out:#37404f;
+    --ps:#6b4fd8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--paper);color:var(--ink);line-height:1.4}
+  .wrap{max-width:760px;margin:0 auto;padding:0 12px 80px}
+
+  /* Header */
+  header{background:linear-gradient(160deg,var(--midnight) 0%,var(--royal) 70%);color:#fff;padding:26px 16px 20px;position:relative;overflow:hidden}
+  header::before{content:"";position:absolute;right:-40px;top:-40px;width:300px;height:150%;background:linear-gradient(115deg,transparent 40%,var(--red) 40%,var(--red) 58%,transparent 58%);transform:skewX(-12deg);opacity:.85;pointer-events:none}
+  .hwrap{max-width:760px;margin:0 auto;position:relative;z-index:1}
+  .eyebrow{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#ff8aa1;font-weight:700}
+  h1{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:clamp(30px,7.5vw,48px);line-height:1.02;letter-spacing:.01em;text-transform:uppercase;margin:6px 0 8px}
+  h1 .accent{background:linear-gradient(90deg,#ff4d6d,var(--red2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:13.5px;color:#cdd9f4;max-width:52ch}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .btn{border:0;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;transition:transform .06s}
+  .btn:active{transform:scale(.97)}
+  .btn-red{background:linear-gradient(90deg,var(--red),var(--red2));color:#fff}
+  .btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)}
+  .name-row{display:flex;gap:8px;margin-top:12px}
+  .name-row input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff;border-radius:8px;padding:9px 12px;font-size:14px;font-family:inherit}
+  .name-row input::placeholder{color:#9db1dd}
+
+  /* Sticky scoreboard */
+  .board{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:2px solid var(--line);box-shadow:0 2px 10px rgba(0,22,71,.08)}
+  .board-in{max-width:760px;margin:0 auto;padding:10px 12px 8px}
+  .tallies{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+  .tally .num{font-family:'Anton',Impact,sans-serif;font-size:24px;line-height:1;letter-spacing:.02em}
+  .tally .lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-top:2px}
+  .tally.active .num{color:var(--royal)}
+  .tally.ps .num{color:var(--ps)}
+  .tally.cut .num{color:var(--red)}
+  .tally.und .num{color:var(--muted)}
+  .tally.over .num{color:var(--red)}
+  .meter{height:8px;border-radius:99px;background:var(--line);margin-top:8px;overflow:hidden}
+  .meter>div{height:100%;width:0%;background:linear-gradient(90deg,var(--royal) 0%,var(--red) 100%);border-radius:99px;transition:width .25s}
+  .status{font-size:11.5px;font-weight:600;text-align:center;margin-top:6px;color:var(--muted)}
+  .status.done{color:var(--green)}
+  .status.over{color:var(--red)}
+
+  /* Legend */
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:11.5px;color:var(--muted);padding:12px 4px 2px}
+  .legend b{color:var(--ink)}
+  .chip{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;font-size:11px;font-weight:700;margin-right:4px;vertical-align:middle}
+
+  /* Groups & rows */
+  .group{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .ghead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:10px 14px;background:linear-gradient(90deg,var(--midnight),var(--royal));color:#fff;border-left:5px solid var(--red)}
+  .ghead h2{font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.05em;text-transform:uppercase}
+  .gmeta{font-size:11px;color:#cdd9f4;text-align:right;white-space:nowrap}
+  .gmeta b{color:#ff8aa1}
+  .row{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .pname{flex:1;min-width:0;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row.st-O .pname{color:#9aa7c4;text-decoration:line-through;font-weight:400}
+  .row.st-L{background:#ffeef1}
+  .row.st-I{background:#eef3ff}
+  .row.st-P{background:#f4f0ff}
+  .acts{display:flex;gap:5px;flex-shrink:0}
+  .sbtn{width:38px;height:34px;border-radius:8px;border:1.5px solid var(--line);background:#fff;color:var(--muted);font-size:13px;font-weight:700;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .05s}
+  .sbtn:active{transform:scale(.92)}
+  .sbtn.on-L{background:linear-gradient(135deg,var(--red),var(--red2));border-color:var(--red);color:#fff}
+  .sbtn.on-I{background:var(--royal);border-color:var(--royal);color:#fff}
+  .sbtn.on-P{background:var(--ps);border-color:var(--ps);color:#fff}
+  .sbtn.on-O{background:var(--out);border-color:var(--out);color:#fff}
+
+  footer{margin-top:28px;font-size:11.5px;color:var(--muted);line-height:1.6;padding:0 4px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);background:var(--midnight);color:#fff;font-size:13px;font-weight:600;padding:10px 18px;border-radius:99px;box-shadow:0 6px 20px rgba(0,22,71,.35);transition:transform .25s;z-index:50;max-width:90vw;text-align:center}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  @media (max-width:390px){.sbtn{width:34px}.pname{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="eyebrow">Circle the wagons</div>
+    <h1>Buffalo Bills<br><span class="accent">53-Man Roster Predictor</span></h1>
+    <p class="sub">Sort all 91 camp players: Lock &amp; In make your 53 · stash 16 on the practice squad · cut the rest.</p>
+    <div class="name-row">
+      <input id="userName" type="text" maxlength="24" placeholder="Your name (for sharing)">
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-red" id="copyLink">Copy share link</button>
+      <button class="btn btn-ghost" id="copyText">Copy as text</button>
+      <button class="btn btn-ghost" id="loadCode">Load a code</button>
+      <button class="btn btn-ghost" id="reset">Reset</button>
+    </div>
+  </div>
+</header>
+
+<div class="board">
+  <div class="board-in">
+    <div class="tallies">
+      <div class="tally active" id="tAct"><div class="num">0<span style="font-size:14px;color:var(--muted)">/53</span></div><div class="lbl">Active roster</div></div>
+      <div class="tally ps" id="tPS"><div class="num">0<span style="font-size:14px;color:var(--muted)">/16</span></div><div class="lbl">Practice squad</div></div>
+      <div class="tally cut" id="tCut"><div class="num">0</div><div class="lbl">Cut</div></div>
+      <div class="tally und" id="tUnd"><div class="num">91</div><div class="lbl">Undecided</div></div>
+    </div>
+    <div class="meter"><div id="meterFill"></div></div>
+    <div class="status" id="statusLine">Tap a button next to each player to start your prediction</div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="legend">
+    <span><span class="chip" style="background:linear-gradient(135deg,var(--red),var(--red2));color:#fff">🔒</span><b>Lock</b> — no-doubt 53</span>
+    <span><span class="chip" style="background:var(--royal);color:#fff">✓</span><b>In</b> — makes the 53</span>
+    <span><span class="chip" style="background:var(--ps);color:#fff">PS</span><b>Practice squad</b></span>
+    <span><span class="chip" style="background:var(--out);color:#fff">✕</span><b>Out</b> — cut</span>
+  </div>
+  <div id="groups"></div>
+  <footer>
+    <p>Roster as of Aug 14, 2026, compiled from Bills beat coverage (Bills on SI / ESPN camp reports) — 91 players including DL Travis Clayton's International Pathway exemption.</p>
+    <p>Typical position ranges reflect league-wide initial 53-man rosters. Cuts to 53 are due Aug 30.</p>
+    <p>Progress auto-saves. Tap an active button again to send a player back to undecided. Not affiliated with the Buffalo Bills or the NFL.</p>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const GROUPS = [
+  {key:"QB", name:"Quarterbacks", range:"2–3", players:[
+    "Josh Allen","Kyle Allen","Shane Buechele"]},
+  {key:"RB", name:"Running Backs", range:"3–4", players:[
+    "James Cook","Ray Davis","Ty Johnson","Frank Gore Jr.","Ian Wheeler"]},
+  {key:"FB", name:"Fullbacks", range:"0–1", players:[
+    "Jackson Acker","Ben VanSumeren"]},
+  {key:"WR", name:"Wide Receivers", range:"5–6", players:[
+    "DJ Moore","Khalil Shakir","Keon Coleman","Joshua Palmer","Skyler Bell","Mecole Hardman","Tyrell Shavers","Trent Sherfield","Jalen Virgil","Mac Dalena","Ja'Mori Maclin","Stephen Gosnell","Quentin Skinner","Max Tomczak"]},
+  {key:"TE", name:"Tight Ends", range:"3–4", players:[
+    "Dawson Knox","Dalton Kincaid","Jackson Hawes","Keleki Latu","Shane Zylstra"]},
+  {key:"OT", name:"Offensive Tackles", range:"3–4", players:[
+    "Dion Dawkins","Spencer Brown","Tylan Grable","Jude Bowry","Chase Lundt"]},
+  {key:"IOL", name:"Interior O-Line", range:"5–6", players:[
+    "Connor McGovern","O'Cyrus Torrence","Alec Anderson","Austin Corbett","Lloyd Cushenberry","Sedrick Van Pran-Granger","Ar'maj Reed-Adams","Nick Broeker","Bruno Fina","Da'Metrius Weatherspoon"]},
+  {key:"IDL", name:"Interior D-Line", range:"5–6", players:[
+    "Ed Oliver","Deone Walker","TJ Sanders","DeWayne Carter","Phidarian Mathis","Zane Durant","Zion Logue","Landon Jackson","Tommy Akingbesote","Kody Huisman","Travis Clayton (IPP)"]},
+  {key:"EDGE", name:"Edge Rushers", range:"4–5", players:[
+    "Bradley Chubb","Greg Rousseau","TJ Parker","Michael Hoecht","Michael Danna","Javon Solomon","Andre Jones Jr.","Cade Denhoff"]},
+  {key:"LB", name:"Linebackers", range:"4–5", players:[
+    "Terrel Bernard","Dorian Williams","Kaleb Elarms-Orr","Joe Andreessen","Jimmy Ciarlo","Keonta Jenkins","Demetrius Flannigan-Fowles","Theron Gaines"]},
+  {key:"CB", name:"Cornerbacks", range:"5–6", players:[
+    "Christian Benford","Maxwell Hairston","Davison Igbinosun","Dee Alford","Jordan Hancock","Toriano Pride Jr.","Te'Cory Couch","Jordan Dunbar","Kani Walker"]},
+  {key:"S", name:"Safeties", range:"4–5", players:[
+    "Cole Bishop","CJ Gardner-Johnson","Geno Stone","Damar Hamlin","Jalon Kilgore","Sam Franklin Jr.","Wande Owens"]},
+  {key:"ST", name:"Specialists", range:"3", players:[
+    "Tyler Bass (K)","Mitch Wishnowsky (P)","Tommy Doman Jr. (P)","Reid Ferguson (LS)"]}
+];
+
+const FLAT = [];
+GROUPS.forEach((g,gi)=>g.players.forEach((p,pi)=>FLAT.push({name:p,g:gi,i:pi})));
+const N = FLAT.length;
+const CODES = "ULIPO"; // Undecided, Lock, In, Practice squad, Out
+let states = new Array(N).fill("U");
+let userName = "";
+const STORE_KEY = "bills-roster-predictor-v1";
+
+function idx(gi,pi){ let n=0; for(let k=0;k<gi;k++) n+=GROUPS[k].players.length; return n+pi; }
+
+// ---------- render ----------
+const groupsEl = document.getElementById("groups");
+function build(){
+  GROUPS.forEach((g,gi)=>{
+    const sec = document.createElement("section");
+    sec.className = "group";
+    sec.innerHTML = `<div class="ghead"><h2>${g.name}</h2><div class="gmeta"><b id="gc-${gi}">0</b> on 53 · typical ${g.range}</div></div>`;
+    g.players.forEach((p,pi)=>{
+      const id = idx(gi,pi);
+      const row = document.createElement("div");
+      row.className = "row";
+      row.id = "row-"+id;
+      row.innerHTML = `<div class="pname">${p}</div>
+        <div class="acts">
+          <button class="sbtn" data-id="${id}" data-s="L" aria-label="Lock ${p}">🔒</button>
+          <button class="sbtn" data-id="${id}" data-s="I" aria-label="${p} makes the 53">✓</button>
+          <button class="sbtn" data-id="${id}" data-s="P" aria-label="${p} to practice squad">PS</button>
+          <button class="sbtn" data-id="${id}" data-s="O" aria-label="Cut ${p}">✕</button>
+        </div>`;
+      sec.appendChild(row);
+    });
+    groupsEl.appendChild(sec);
+  });
+  groupsEl.addEventListener("click", e=>{
+    const b = e.target.closest(".sbtn");
+    if(!b) return;
+    const id = +b.dataset.id, s = b.dataset.s;
+    states[id] = (states[id]===s) ? "U" : s;
+    paintRow(id); update(); save();
+  });
+}
+
+function paintRow(id){
+  const row = document.getElementById("row-"+id);
+  row.className = "row st-"+states[id];
+  row.querySelectorAll(".sbtn").forEach(b=>{
+    b.className = "sbtn" + (states[id]===b.dataset.s ? " on-"+b.dataset.s : "");
+  });
+}
+
+function update(){
+  let act=0, ps=0, cut=0, und=0;
+  const perGroup = GROUPS.map(()=>0);
+  states.forEach((s,i)=>{
+    if(s==="L"||s==="I"){act++; perGroup[FLAT[i].g]++;}
+    else if(s==="P") ps++;
+    else if(s==="O") cut++;
+    else und++;
+  });
+  document.querySelector("#tAct .num").innerHTML = act+'<span style="font-size:14px;color:var(--muted)">/53</span>';
+  document.querySelector("#tPS .num").innerHTML  = ps +'<span style="font-size:14px;color:var(--muted)">/16</span>';
+  document.querySelector("#tCut .num").textContent = cut;
+  document.querySelector("#tUnd .num").textContent = und;
+  document.getElementById("tAct").classList.toggle("over", act>53);
+  document.getElementById("tPS").classList.toggle("over", ps>16);
+  perGroup.forEach((n,gi)=>document.getElementById("gc-"+gi).textContent = n);
+  document.getElementById("meterFill").style.width = Math.min(act/53*100,100)+"%";
+  const st = document.getElementById("statusLine");
+  st.className = "status";
+  if(act>53){ st.textContent = "Over the limit — trim "+(act-53)+" from your 53"; st.classList.add("over"); }
+  else if(ps>16){ st.textContent = "Practice squad over the limit — trim "+(ps-16); st.classList.add("over"); }
+  else if(act===53 && ps===16){ st.textContent = "✓ Prediction complete — 53 active + 16 practice squad"; st.classList.add("done"); }
+  else if(act===53){ st.textContent = "✓ 53-man roster set — fill out your 16-man practice squad"; st.classList.add("done"); }
+  else { st.textContent = (53-act)+" roster spots left to fill"; }
+}
+
+// ---------- persistence ----------
+async function save(){
+  const payload = JSON.stringify({n:userName, s:states.join("")});
+  try{ if(window.storage) await window.storage.set(STORE_KEY, payload); }
+  catch(e){}
+  try{ localStorage.setItem(STORE_KEY, payload); }catch(e){}
+  try{ history.replaceState(null,"","#"+encodeShare()); }catch(e){}
+}
+async function load(){
+  // hash first (shared link), then saved progress
+  const h = decodeShare((location.hash||"").slice(1));
+  if(h){ applyShare(h); return; }
+  let raw = null;
+  try{
+    if(window.storage){
+      const r = await window.storage.get(STORE_KEY);
+      if(r && r.value) raw = r.value;
+    }
+  }catch(e){}
+  if(!raw){ try{ raw = localStorage.getItem(STORE_KEY); }catch(e){} }
+  if(raw){
+    try{
+      const d = JSON.parse(raw);
+      if(d.s && d.s.length===N){ states = d.s.split(""); }
+      if(d.n){ userName = d.n; document.getElementById("userName").value = d.n; }
+    }catch(e){}
+  }
+}
+
+// ---------- sharing ----------
+function encodeShare(){
+  const nm = encodeURIComponent(userName || "Bills fan");
+  return "v1|"+nm+"|"+states.join("");
+}
+function decodeShare(str){
+  try{ str = decodeURIComponent(str); }catch(e){}
+  const parts = str.split("|");
+  if(parts.length!==3 || parts[0]!=="v1") return null;
+  const s = parts[2];
+  if(s.length!==N || [...s].some(c=>!CODES.includes(c))) return null;
+  return {name:decodeURIComponent(parts[1]), states:[...s]};
+}
+function applyShare(d){
+  states = d.states;
+  if(d.name){ userName = d.name; document.getElementById("userName").value = d.name; }
+  states.forEach((_,i)=>paintRow(i));
+  update();
+}
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  clearTimeout(t._h); t._h = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+function copy(text, okMsg){
+  const done = ()=>toast(okMsg);
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+  } else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+  const ta=document.createElement("textarea"); ta.value=text;
+  ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); done(); }catch(e){ prompt("Copy this:", text); }
+  document.body.removeChild(ta);
+}
+
+function asText(){
+  let out = (userName? userName+"'s" : "My")+" Bills 53-man roster prediction\n";
+  let act=0;
+  GROUPS.forEach((g,gi)=>{
+    const on = g.players.filter((p,pi)=>{const s=states[idx(gi,pi)];return s==="L"||s==="I";});
+    act += on.length;
+    if(on.length) out += "\n"+g.key+" ("+on.length+"): "+on.join(", ");
+  });
+  out += "\n\nTotal: "+act+"/53";
+  const psList = FLAT.filter((p,i)=>states[i]==="P").map(p=>p.name);
+  if(psList.length) out += "\n\nPractice squad ("+psList.length+"/16): "+psList.join(", ");
+  return out;
+}
+
+// ---------- toolbar ----------
+document.getElementById("userName").addEventListener("input", e=>{ userName = e.target.value.trim(); save(); });
+document.getElementById("copyLink").addEventListener("click", ()=>{
+  const url = location.origin + location.pathname + "#" + encodeShare();
+  copy(url, "Share link copied — anyone who opens it sees your picks");
+});
+document.getElementById("copyText").addEventListener("click", ()=>copy(asText(), "Roster copied as text"));
+document.getElementById("loadCode").addEventListener("click", ()=>{
+  const v = prompt("Paste a shared roster code or link:");
+  if(!v) return;
+  const raw = v.trim().split("#").pop();
+  const d = decodeShare(raw);
+  if(d){ applyShare(d); save(); toast("Loaded "+(d.name||"shared")+"’s prediction"); }
+  else toast("That code didn’t work — check it and try again");
+});
+document.getElementById("reset").addEventListener("click", ()=>{
+  if(!confirm("Clear your whole prediction?")) return;
+  states = new Array(N).fill("U");
+  states.forEach((_,i)=>paintRow(i));
+  update(); save(); toast("Prediction cleared");
+});
+
+// ---------- init ----------
+build();
+load().then(()=>{ states.forEach((_,i)=>paintRow(i)); update(); });
+</script>
+</body>
+</html>
